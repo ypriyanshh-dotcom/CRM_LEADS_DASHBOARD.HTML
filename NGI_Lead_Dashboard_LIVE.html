@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NGI Ecosystem · Lead Gap Dashboard · LIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,900&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#0d0c0a;--ink-2:#161411;--ink-3:#1f1c18;
+  --paper:#ede9dc;--paper-dim:#b8b3a5;--paper-muted:#6e6a5e;
+  --rule:#2a2620;
+  --saffron:#e8a447;--saffron-bright:#ffc370;--gold:#d4af37;
+  --lime:#a3e635;--emerald:#34d399;
+  --crimson:#ef4444;--coral:#f87171;--rose:#fb7185;
+  --sky:#60a5fa;--violet:#a78bfa;
+}
+html,body{background:var(--ink);color:var(--paper);font-family:'Manrope',sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(ellipse at 20% 0%, rgba(163,230,53,0.06) 0%, transparent 50%),radial-gradient(ellipse at 80% 80%, rgba(232,164,71,0.04) 0%, transparent 50%),var(--ink);min-height:100vh;background-attachment:fixed}
+.mono{font-family:'JetBrains Mono',monospace}
+.serif{font-family:'Fraunces',serif}
+.wrap{max-width:1400px;margin:0 auto;padding:32px 24px 80px}
+
+/* ========== SETUP SCREEN ========== */
+.setup-screen{position:fixed;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px;z-index:100;overflow-y:auto}
+.setup-card{max-width:600px;width:100%;background:var(--ink-2);border:1px solid var(--rule);border-radius:8px;padding:48px;position:relative}
+.setup-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg, var(--saffron), var(--lime));border-radius:8px 8px 0 0}
+.setup-tag{font-size:10px;letter-spacing:.3em;color:var(--saffron);text-transform:uppercase;font-weight:600;margin-bottom:14px}
+.setup-card h1{font-family:'Fraunces',serif;font-weight:300;font-size:36px;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
+.setup-card h1 em{font-style:italic;color:var(--saffron-bright);font-weight:400}
+.setup-sub{font-size:14px;color:var(--paper-dim);margin-bottom:32px;line-height:1.5}
+.input-group{margin-bottom:18px}
+.input-label{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--paper-muted);font-weight:600;margin-bottom:8px;display:block}
+.input-row{display:flex;gap:8px}
+input[type="text"],input[type="url"]{flex:1;padding:14px 16px;background:var(--ink);border:1px solid var(--rule);border-radius:4px;color:var(--paper);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:border-color .2s}
+input[type="text"]:focus,input[type="url"]:focus{border-color:var(--saffron)}
+.btn{padding:14px 22px;background:var(--saffron);color:#000;border:none;border-radius:4px;font-weight:700;font-size:13px;letter-spacing:.05em;cursor:pointer;transition:transform .15s,background .15s;font-family:'Manrope',sans-serif}
+.btn:hover{background:var(--saffron-bright);transform:translateY(-1px)}
+.btn.secondary{background:transparent;color:var(--paper-dim);border:1px solid var(--rule)}
+.btn.secondary:hover{background:var(--ink-3);color:var(--paper);border-color:var(--saffron)}
+.divider{display:flex;align-items:center;gap:14px;margin:24px 0;color:var(--paper-muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--rule)}
+.upload-zone{border:2px dashed var(--rule);border-radius:6px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;color:var(--paper-dim)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--saffron);background:rgba(232,164,71,0.04);color:var(--paper)}
+.upload-zone .icon{font-size:32px;margin-bottom:8px}
+.help-link{display:inline-block;margin-top:24px;font-size:13px;color:var(--saffron);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.error-msg{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--coral);padding:12px 16px;border-radius:4px;font-size:13px;margin-top:14px;display:none}
+.error-msg.show{display:block}
+
+/* Setup guide modal */
+.guide-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;z-index:200;padding:24px;overflow-y:auto}
+.guide-modal.show{display:flex}
+.guide-content{max-width:800px;width:100%;background:var(--ink-2);border:1px solid var(--rule);border-radius:8px;padding:40px;max-height:90vh;overflow-y:auto}
+.guide-content h2{font-family:'Fraunces',serif;font-weight:400;font-size:28px;margin-bottom:8px}
+.guide-content h3{font-family:'Fraunces',serif;font-weight:500;font-size:18px;margin-top:24px;margin-bottom:10px;color:var(--saffron-bright)}
+.guide-content p,.guide-content li{font-size:14px;color:var(--paper-dim);line-height:1.6;margin-bottom:8px}
+.guide-content ol,.guide-content ul{padding-left:24px;margin-bottom:14px}
+.guide-content code{background:var(--ink);padding:2px 8px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--saffron-bright);border:1px solid var(--rule)}
+.guide-close{position:sticky;top:0;float:right;background:var(--ink-3);border:1px solid var(--rule);color:var(--paper);padding:6px 14px;border-radius:4px;cursor:pointer;font-size:18px}
+
+/* ========== DASHBOARD ========== */
+.v-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(163,230,53,0.1);border:1px solid rgba(163,230,53,0.3);border-radius:99px;font-size:10px;letter-spacing:.2em;font-weight:700;color:var(--lime);font-family:'JetBrains Mono',monospace;margin-left:12px}
+.v-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:var(--ink-2);border:1px solid var(--rule);border-radius:4px;margin-bottom:24px;gap:12px;flex-wrap:wrap}
+.toolbar-info{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--paper-dim);font-family:'JetBrains Mono',monospace}
+.toolbar-info .src{color:var(--paper);font-weight:500}
+.toolbar-actions{display:flex;gap:8px}
+.btn-sm{padding:8px 14px;font-size:12px;background:transparent;color:var(--paper-dim);border:1px solid var(--rule);border-radius:4px;cursor:pointer;font-family:'Manrope',sans-serif;font-weight:500;transition:all .15s}
+.btn-sm:hover{background:var(--ink-3);color:var(--paper);border-color:var(--saffron)}
+.btn-sm.primary{background:var(--saffron);color:#000;border-color:var(--saffron)}
+.btn-sm.primary:hover{background:var(--saffron-bright)}
+.refresh-spin{display:inline-block;transition:transform .5s}
+.refreshing .refresh-spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+header{border-bottom:1px solid var(--rule);padding-bottom:32px;margin-bottom:48px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
+.brand{display:flex;flex-direction:column;gap:6px}
+.brand-tag{font-size:10px;letter-spacing:.3em;color:var(--saffron);text-transform:uppercase;font-weight:600}
+h1{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(40px,5vw,68px);line-height:1;letter-spacing:-.02em;color:var(--paper);display:flex;align-items:center;flex-wrap:wrap}
+h1 em{font-style:italic;color:var(--saffron-bright);font-weight:400}
+.meta{display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:13px;color:var(--paper-muted)}
+.meta .date{font-family:'JetBrains Mono',monospace;color:var(--paper-dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.meta .scope{color:var(--saffron);font-weight:500}
+
+.kpi-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:2px;margin-bottom:48px;overflow:hidden}
+.kpi{background:var(--ink-2);padding:24px 20px}
+.kpi-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-muted);margin-bottom:14px;font-weight:600}
+.kpi-value{font-family:'Fraunces',serif;font-weight:300;font-size:46px;line-height:1;letter-spacing:-.02em}
+.kpi-value.alert{color:var(--coral)}
+.kpi-value.good{color:var(--lime)}
+.kpi-value.warn{color:var(--saffron-bright)}
+.kpi-sub{font-size:11px;color:var(--paper-muted);margin-top:8px;font-family:'JetBrains Mono',monospace}
+.kpi-pct{display:inline-block;padding:2px 8px;background:rgba(255,255,255,.05);border-radius:99px;font-size:10px;margin-top:8px;font-weight:600;font-family:'JetBrains Mono',monospace}
+
+.section{margin-bottom:64px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px;border-bottom:1px solid var(--rule);padding-bottom:16px;gap:12px;flex-wrap:wrap}
+.section-title{font-family:'Fraunces',serif;font-weight:400;font-size:32px;letter-spacing:-.01em}
+.section-title .num{color:var(--saffron);font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px;margin-right:12px;vertical-align:middle}
+.section-sub{font-size:12px;color:var(--paper-muted);text-transform:uppercase;letter-spacing:.15em}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.015) 0%, transparent 100%);border:1px solid var(--rule);border-radius:4px;padding:28px}
+.card-title{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--paper-muted);font-weight:700;margin-bottom:20px}
+
+.funnel{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.funnel-row{display:grid;grid-template-columns:200px 1fr 100px;align-items:center;gap:16px}
+.funnel-label{font-size:13px;color:var(--paper-dim);font-weight:500}
+.funnel-bar{height:34px;border-radius:2px;display:flex;align-items:center;padding-left:12px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:13px;color:#000;transition:width .8s ease-out}
+.funnel-pct{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--paper-muted);text-align:right}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:14px 16px;background:var(--ink-2);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--paper-muted);font-weight:700;border-bottom:1px solid var(--rule);white-space:nowrap}
+th.num,td.num{text-align:right;font-family:'JetBrains Mono',monospace}
+td{padding:14px 16px;border-bottom:1px solid rgba(42,38,32,0.5);color:var(--paper-dim)}
+tr:hover td{background:rgba(255,255,255,.02)}
+td.name{color:var(--paper);font-weight:500}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.tag-hot{background:rgba(239,68,68,.15);color:var(--coral)}
+.tag-warn{background:rgba(232,164,71,.15);color:var(--saffron-bright)}
+.tag-good{background:rgba(163,230,53,.15);color:var(--lime)}
+.tag-cool{background:rgba(96,165,250,.12);color:var(--sky)}
+.tag-mute{background:rgba(255,255,255,.05);color:var(--paper-muted)}
+.tag-gold{background:rgba(212,175,55,.15);color:var(--gold)}
+
+.chart-box{position:relative;height:320px;margin-top:8px}
+.chart-box-tall{position:relative;height:420px;margin-top:8px}
+
+.insights{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.insight{padding:18px;background:var(--ink-2);border-left:3px solid var(--saffron);border-radius:0 4px 4px 0}
+.insight-val{font-family:'Fraunces',serif;font-size:32px;font-weight:300;color:var(--saffron-bright);line-height:1}
+.insight-txt{font-size:12px;color:var(--paper-dim);margin-top:8px;line-height:1.4}
+
+footer{margin-top:80px;padding-top:32px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--paper-muted);flex-wrap:wrap;gap:12px}
+footer .credit{font-family:'JetBrains Mono',monospace;letter-spacing:.1em}
+
+.hl-bad{color:var(--coral);font-weight:600}
+.hl-good{color:var(--lime);font-weight:600}
+.hl-warn{color:var(--saffron-bright);font-weight:600}
+.hl-gold{color:var(--gold);font-weight:600}
+
+/* ========== DETAIL DRAWER (drill-down) ========== */
+.drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:300;display:none;backdrop-filter:blur(2px)}
+.drawer-backdrop.show{display:block;animation:fadeIn .2s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100vw);background:var(--ink-2);border-left:1px solid var(--rule);z-index:301;display:none;flex-direction:column;transform:translateX(100%);transition:transform .25s ease-out}
+.drawer.show{display:flex;transform:translateX(0)}
+.drawer-head{padding:24px 28px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.drawer-title{font-family:'Fraunces',serif;font-size:24px;font-weight:400;color:var(--paper);line-height:1.2}
+.drawer-count{font-size:12px;color:var(--saffron);font-family:'JetBrains Mono',monospace;font-weight:600;margin-top:4px;letter-spacing:.1em}
+.drawer-close{background:var(--ink-3);border:1px solid var(--rule);color:var(--paper);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.drawer-close:hover{background:var(--crimson);border-color:var(--crimson)}
+.drawer-controls{padding:16px 28px;border-bottom:1px solid var(--rule);display:flex;gap:8px;flex-wrap:wrap;background:rgba(0,0,0,0.15)}
+.drawer-search{flex:1;min-width:180px;padding:10px 14px;background:var(--ink);border:1px solid var(--rule);border-radius:4px;color:var(--paper);font-size:13px;outline:none;font-family:'Manrope',sans-serif}
+.drawer-search:focus{border-color:var(--saffron)}
+.drawer-filter{padding:10px 14px;background:var(--ink);border:1px solid var(--rule);border-radius:4px;color:var(--paper);font-size:13px;outline:none;font-family:'Manrope',sans-serif;cursor:pointer;min-width:140px}
+.drawer-filter:focus{border-color:var(--saffron)}
+.drawer-export{padding:10px 16px;background:var(--saffron);color:#000;border:none;border-radius:4px;font-weight:700;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;letter-spacing:.05em;white-space:nowrap}
+.drawer-export:hover{background:var(--saffron-bright)}
+.drawer-body{flex:1;overflow-y:auto;padding:12px 20px 32px;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.drawer-body::-webkit-scrollbar{width:8px}
+.drawer-body::-webkit-scrollbar-track{background:transparent}
+.drawer-body::-webkit-scrollbar-thumb{background:var(--rule);border-radius:4px}
+.student-card{background:var(--ink-3);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;margin-bottom:10px;transition:border-color .15s,transform .15s}
+.student-card:hover{border-color:var(--saffron);transform:translateX(-2px)}
+.student-card.adm{border-left:3px solid var(--gold)}
+.student-card.cnsl{border-left:3px solid var(--lime)}
+.student-card.hot{border-left:3px solid var(--coral)}
+.student-card.cold{border-left:3px solid var(--sky)}
+.student-card.prospect{border-left:3px solid var(--saffron)}
+.student-card.overdue{border-left:3px solid var(--crimson)}
+.student-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.student-name{font-family:'Fraunces',serif;font-size:18px;font-weight:500;color:var(--paper);line-height:1.2}
+.student-sr{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--paper-muted);background:var(--ink);padding:2px 8px;border-radius:99px;letter-spacing:.05em}
+.student-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:12px;color:var(--paper-dim)}
+.student-row{display:flex;align-items:center;gap:8px;min-width:0}
+.student-row .ico{font-size:14px;color:var(--paper-muted);flex-shrink:0;width:18px;text-align:center}
+.student-row .val{color:var(--paper);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.student-row .lbl{color:var(--paper-muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.student-meta{margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.student-tag{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:3px 9px;border-radius:99px;font-family:'JetBrains Mono',monospace}
+.phone-link{color:var(--saffron-bright);text-decoration:none;border-bottom:1px dashed var(--saffron-bright)}
+.phone-link:hover{color:var(--saffron)}
+.no-results{padding:60px 20px;text-align:center;color:var(--paper-muted)}
+.no-results .ico{font-size:48px;margin-bottom:12px}
+
+/* Clickable affordances */
+.kpi.clickable{cursor:pointer;transition:background .2s,transform .15s}
+.kpi.clickable:hover{background:var(--ink-3);transform:translateY(-2px)}
+.kpi.clickable::after{content:'→';position:absolute;top:14px;right:14px;color:var(--saffron);opacity:0;transition:opacity .2s,transform .2s;font-size:14px}
+.kpi.clickable:hover::after{opacity:1;transform:translateX(2px)}
+tr.clickable-row{cursor:pointer}
+tr.clickable-row:hover td:first-child{color:var(--saffron-bright)}
+tr.clickable-row td:first-child::before{content:'';display:inline-block;width:0;color:var(--saffron);transition:width .15s,margin-right .15s}
+tr.clickable-row:hover td:first-child::before{content:'▸ ';width:auto;margin-right:4px}
+.funnel-row.clickable{cursor:pointer;transition:transform .15s}
+.funnel-row.clickable:hover{transform:translateX(4px)}
+.funnel-row.clickable .funnel-label::after{content:' →';color:var(--saffron);opacity:0;transition:opacity .15s}
+.funnel-row.clickable:hover .funnel-label::after{opacity:1}
+
+@media (max-width:600px){
+  .drawer{width:100vw}
+  .student-grid{grid-template-columns:1fr}
+}
+
+.loading-screen{position:fixed;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;z-index:50}
+.loader{width:48px;height:48px;border:3px solid var(--rule);border-top-color:var(--saffron);border-radius:50%;animation:spin 1s linear infinite}
+.loading-text{font-size:14px;color:var(--paper-dim);font-family:'JetBrains Mono',monospace;letter-spacing:.15em;text-transform:uppercase}
+
+@media (max-width:1100px){
+  .kpi-strip{grid-template-columns:repeat(3,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .insights{grid-template-columns:1fr 1fr}
+}
+@media (max-width:600px){
+  .kpi-strip{grid-template-columns:1fr 1fr}
+  .insights{grid-template-columns:1fr}
+  h1{font-size:36px}
+  header{grid-template-columns:1fr;gap:16px}
+  .meta{align-items:flex-start}
+  .funnel-row{grid-template-columns:120px 1fr 70px;gap:8px}
+  .wrap{padding:20px 16px 40px}
+  .setup-card{padding:28px}
+  .setup-card h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP SCREEN ============ -->
+<div class="setup-screen" id="setupScreen">
+  <div class="setup-card">
+    <div class="setup-tag">⚡ NGI Lead Dashboard · LIVE</div>
+    <h1>Connect your <em>data source.</em></h1>
+    <p class="setup-sub">Point this dashboard at your lead data JSON. Updates flow automatically — everyone with the URL sees the latest numbers.</p>
+
+    <div class="input-group">
+      <label class="input-label">Option 1 · JSON URL (recommended for live updates)</label>
+      <div class="input-row">
+        <input type="url" id="urlInput" placeholder="https://raw.githubusercontent.com/.../data.json" />
+        <button class="btn" onclick="loadFromUrl()">Load</button>
+      </div>
+    </div>
+
+    <div class="divider"><span>OR</span></div>
+
+    <div class="input-group">
+      <label class="input-label">Option 2 · Upload JSON file (one-time, this device only)</label>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="icon">📁</div>
+        <div>Drag &amp; drop JSON file here, or click to select</div>
+        <input type="file" id="fileInput" accept=".json" style="display:none" onchange="handleFileSelect(event)" />
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="help-link" onclick="document.getElementById('guideModal').classList.add('show')">📖 How to publish for the whole team (free, 5 min setup)</div>
+  </div>
+</div>
+
+<!-- ============ LOADING ============ -->
+<div class="loading-screen" id="loadingScreen" style="display:none">
+  <div class="loader"></div>
+  <div class="loading-text">Crunching lead data…</div>
+</div>
+
+<!-- ============ SETUP GUIDE MODAL ============ -->
+<div class="guide-modal" id="guideModal">
+  <div class="guide-content">
+    <button class="guide-close" onclick="document.getElementById('guideModal').classList.remove('show')">✕</button>
+    <h2>Publishing Setup Guide</h2>
+    <p style="color:var(--paper-dim);font-size:14px">3 ways to publish this dashboard for your whole team — pick what fits your stack.</p>
+
+    <h3>🚀 Method A: GitHub (recommended — free forever)</h3>
+    <ol>
+      <li>Go to <code>github.com</code> → create free account → click <strong>"New repository"</strong></li>
+      <li>Name it <code>ngi-lead-dashboard</code>. Make it <strong>Public</strong>. Click "Create".</li>
+      <li>Click <strong>"uploading an existing file"</strong>. Upload <code>NGI_Lead_Dashboard_LIVE.html</code> (this file) AND your <code>data.json</code>. Commit.</li>
+      <li>Go to <strong>Settings → Pages</strong>. Source: "main branch". Click Save.</li>
+      <li>Wait 2 minutes. Your dashboard URL appears: <code>https://YOUR-USER.github.io/ngi-lead-dashboard/NGI_Lead_Dashboard_LIVE.html</code></li>
+      <li>For the JSON URL field, use: <code>https://raw.githubusercontent.com/YOUR-USER/ngi-lead-dashboard/main/data.json</code></li>
+      <li><strong>To update:</strong> Open the repo, click <code>data.json</code>, click pencil icon (edit), paste new JSON, commit. Dashboard auto-shows new data within minutes.</li>
+    </ol>
+
+    <h3>🌐 Method B: Netlify Drop (no account, fastest)</h3>
+    <ol>
+      <li>Go to <code>app.netlify.com/drop</code></li>
+      <li>Drag-drop a folder containing this HTML + your <code>data.json</code></li>
+      <li>Get a URL like <code>https://random-name-12345.netlify.app</code></li>
+      <li>To update, drag-drop the folder again with updated <code>data.json</code></li>
+      <li>For JSON URL in dashboard: use <code>./data.json</code> (relative path) or the full Netlify URL</li>
+    </ol>
+
+    <h3>🤖 Method C: Full automation via n8n (your stack)</h3>
+    <ol>
+      <li>n8n workflow: <strong>Schedule trigger (daily 9am)</strong> → <strong>HTTP Request</strong> (your CRM API) → <strong>GitHub Node</strong> (commit new <code>data.json</code>)</li>
+      <li>Use GitHub Personal Access Token for auth (Settings → Developer settings → PATs)</li>
+      <li>Dashboard auto-shows fresh CRM data every morning — zero manual work</li>
+      <li>I can write the n8n workflow JSON for you — just ask</li>
+    </ol>
+
+    <h3>📍 Where to put your JSON URL</h3>
+    <p>Once hosted, you can also pass the data URL directly in the dashboard URL:<br>
+    <code>https://your-dashboard.com/?data=https://your-json.com/data.json</code><br>
+    Share this single URL with your team — they never see the setup screen.</p>
+
+    <h3>💡 CORS note</h3>
+    <p>GitHub raw URLs work natively. If you host JSON elsewhere and see "CORS error", host JSON on the same domain as the HTML (GitHub Pages handles this automatically).</p>
+  </div>
+</div>
+
+<!-- ============ DETAIL DRAWER (drill-down) ============ -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="drawerTitle">Details</div>
+      <div class="drawer-count" id="drawerCount">—</div>
+    </div>
+    <button class="drawer-close" onclick="closeDrawer()" aria-label="Close">✕</button>
+  </div>
+  <div class="drawer-controls">
+    <input type="text" class="drawer-search" id="drawerSearch" placeholder="🔍 Search name, phone, area…" oninput="filterDrawer()" />
+    <select class="drawer-filter" id="drawerCourseFilter" onchange="filterDrawer()">
+      <option value="">All courses</option>
+    </select>
+    <button class="drawer-export" onclick="exportDrawerCSV()">📥 CSV</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- ============ DASHBOARD ============ -->
+<div class="wrap" id="dashboard" style="display:none">
+
+  <div class="toolbar">
+    <div class="toolbar-info">
+      <span>📡 Data source:</span>
+      <span class="src" id="dataSource">—</span>
+      <span>·</span>
+      <span id="lastUpdated">—</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn-sm" onclick="refreshData()" id="refreshBtn"><span class="refresh-spin">↻</span> Refresh</button>
+      <button class="btn-sm" onclick="changeSource()">⚙ Change source</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-tag">NGI Ecosystem · CRM Diagnostic <span class="v-badge">LIVE</span></div>
+      <h1>Lead Gap <em>Dashboard.</em></h1>
+      <div style="font-size:14px;color:var(--paper-dim);max-width:600px;line-height:1.5;margin-top:8px" id="heroSub">
+        Real-time view of your lead funnel — refresh anytime to see latest data.
+      </div>
+    </div>
+    <div class="meta">
+      <div class="date" id="todayDate">—</div>
+      <div id="dateRange">—</div>
+      <div class="scope">ABS · NGI · NIP</div>
+    </div>
+  </header>
+
+  <div class="kpi-strip">
+    <div class="kpi clickable" onclick="openDrawer('all')"><div class="kpi-label">Total Leads</div><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-sub" id="kpiTotalSub">—</div></div>
+    <div class="kpi clickable" onclick="openDrawer('interested')"><div class="kpi-label">Interested</div><div class="kpi-value good" id="kpiInterested">—</div><div class="kpi-pct" id="kpiInterestedPct">—</div></div>
+    <div class="kpi clickable" onclick="openDrawer('counselling')"><div class="kpi-label">Counselling Done</div><div class="kpi-value warn" id="kpiCounselling">—</div><div class="kpi-pct" id="kpiCounsellingPct">—</div></div>
+    <div class="kpi clickable" onclick="openDrawer('admissions')"><div class="kpi-label">Admissions</div><div class="kpi-value good" id="kpiAdmissions">—</div><div class="kpi-pct" id="kpiAdmissionsPct">—</div></div>
+    <div class="kpi clickable" onclick="openDrawer('overdue')"><div class="kpi-label">Overdue</div><div class="kpi-value alert" id="kpiOverdue">—</div><div class="kpi-pct" id="kpiOverduePct">—</div></div>
+    <div class="kpi clickable" onclick="openDrawer('cnr')"><div class="kpi-label">CNR Leads</div><div class="kpi-value alert" id="kpiCNR">—</div><div class="kpi-pct" id="kpiCNRPct">—</div></div>
+  </div>
+
+  <div id="insightBanner"></div>
+
+  <!-- 1. Status -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">01</span>Lead Status Mix</h2><div class="section-sub">Hot · Cold · Prospect · Wrong</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title" id="statusCardTitle">Status Distribution</div><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
+      <div class="card">
+        <div class="card-title">Status counts</div>
+        <div class="insights" id="statusInsights"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Funnel -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">02</span>The Conversion Funnel</h2><div class="section-sub" id="funnelSub">—</div></div>
+    <div class="card">
+      <div class="card-title">Where leads flow</div>
+      <div class="funnel" id="funnelBars"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px;padding-top:24px;border-top:1px solid var(--rule)" id="funnelStats"></div>
+    </div>
+  </div>
+
+  <!-- 3. Counsellor -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">03</span>The Real Conversion Engine</h2><div class="section-sub">Counsellor leaderboard</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Admissions by Counsellor</div><div class="chart-box"><canvas id="counsellorChart"></canvas></div></div>
+      <div class="card"><div class="card-title">Counsellor Assignment Gap</div><div id="counsellorInsight"></div></div>
+    </div>
+    <div class="table-wrap" style="margin-top:24px">
+      <table>
+        <thead><tr><th>Counsellor</th><th class="num">Total Leads</th><th class="num">Counselling</th><th class="num">Admissions</th><th class="num">Adm Rate</th></tr></thead>
+        <tbody id="counsellorTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. Platform -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">04</span>Platform Performance</h2><div class="section-sub">Volume + Admission ROI</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Lead Volume by Platform</div><div class="chart-box"><canvas id="platformChart"></canvas></div></div>
+      <div class="card"><div class="card-title">Admissions by Platform</div><div class="chart-box"><canvas id="admPlatformChart"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:24px">
+      <div class="card-title">Channel Performance Table</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Platform</th><th class="num">Volume</th><th class="num">Int %</th><th class="num">Admissions</th><th class="num">Adm/Lead</th></tr></thead>
+        <tbody id="platformTable"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- 5. Courses -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">05</span>Courses</h2><div class="section-sub">Leads vs Counselling vs Admissions</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">Top Courses — Leads vs Counselling</div><div class="chart-box"><canvas id="courseChart"></canvas></div></div>
+      <div class="card"><div class="card-title">Admissions by Course</div><div class="chart-box"><canvas id="admCourseChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- 6. Telecaller Scorecard -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">06</span>Telecaller Scorecard</h2><div class="section-sub">Top 25 by volume</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Telecaller</th><th class="num">Total</th><th class="num">HOT</th><th class="num">Prospect</th><th class="num">Cold</th><th class="num">CNR</th><th class="num">Counsel.</th><th class="num">Admit</th><th class="num">Lazy</th><th class="num">CNR OD</th><th>Flag</th></tr></thead>
+        <tbody id="callerTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. Areas -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">07</span>Top Converting Areas</h2><div class="section-sub">Counselling + Admission</div></div>
+    <div class="card"><div class="card-title">Conversions by Area</div><div class="chart-box"><canvas id="areaChart"></canvas></div></div>
+  </div>
+
+  <!-- 8. Lazy Parked -->
+  <div class="section">
+    <div class="section-head"><h2 class="section-title"><span class="num">08</span>Lazy-Parked Leads — Action List</h2><div class="section-sub">Recovery candidates</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sr#</th><th>Student</th><th>Caller</th><th class="num">Attempts</th><th>Scheduled</th><th>Platform</th><th>Status</th></tr></thead>
+        <tbody id="lazyTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <div>Live dashboard · Last loaded <span id="footerTime">—</span></div>
+    <div class="credit">NGI · ABS · NIP · CRM LIVE</div>
+  </footer>
+</div>
+
+<script>
+// ====== Color tokens ======
+const COL = {paper:'#ede9dc',dim:'#b8b3a5',muted:'#6e6a5e',ink2:'#161411',saffron:'#e8a447',saffronBright:'#ffc370',gold:'#d4af37',lime:'#a3e635',emerald:'#34d399',crimson:'#ef4444',coral:'#f87171',sky:'#60a5fa',violet:'#a78bfa',rule:'#2a2620'};
+Chart.defaults.font.family = "'Manrope', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = COL.dim;
+Chart.defaults.borderColor = COL.rule;
+const chartOpts = (extra={}) => ({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:COL.ink2,borderColor:COL.rule,borderWidth:1,padding:10,titleColor:COL.paper,bodyColor:COL.dim}},...extra});
+
+// ====== Keyword dictionaries (Hinglish-aware) ======
+const CNR_TIGHT = ['call not received','call not recieved','cnr','not received','nhi uthaya','nahi uthaya','not pick','pick nahi','pick nhi','no response','not reachable','nhi lag','nahi lag','switched off','switch off','not picking','pickup nahi','phone band','no answer','ringing','twice but not','call twice','incoming call not','out off service'];
+const NOT_INT = ['not interested','interest nahi','interested nahi','nahi karna','nahi chahiye','wrong number','wrong no','wrong enquiry','galat number','dnd','do not call','mat karo call','already admitted','kahin aur','doosre college','job kar raha','job lag','no budget','budget nahi','dropped','cancelled','spam','fake','abused','rude','foreign','abroad'];
+const INT_KW = ['interested','interest hai','interest h','visit','aayenge','aayega','office aa','branch aa','meet karna','follow up','followup','callback','call back','hot lead','schedule','appointment','documents','doc bheje','fees pucha','fees discuss','fees pay','admission lena','admit hona','join karna','enroll','counsel','sochenge','soch raha','parents se discuss','family se baat','whatsapp pe details','details bheje','brochure'];
+
+// ====== Helpers ======
+const parseDt = s => { if(!s) return null; const m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/); if(!m) return null; return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0)); };
+const lower = s => String(s||'').toLowerCase();
+const hasAny = (text, kws) => kws.some(k => text.includes(k));
+
+// ====== Core analytics engine ======
+function analyze(data){
+  const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+  const result = {
+    total: data.length,
+    leadType: {},
+    interest: {},
+    cnr: 0, overdue: 0, counselling: 0, admissions: 0,
+    platforms: {},
+    courses: {},
+    callers: {},
+    counsellors: {},
+    areas: {},
+    admCourses: {},
+    lazyLeads: [],
+    dateRange: {min:null,max:null}
+  };
+
+  for(const lead of data){
+    // Date range
+    const created = parseDt(lead.dateTime);
+    if(created){
+      if(!result.dateRange.min || created < result.dateRange.min) result.dateRange.min = created;
+      if(!result.dateRange.max || created > result.dateRange.max) result.dateRange.max = created;
+    }
+
+    // Lead type
+    const lt = String(lead.leadType||'BLANK').toUpperCase().trim() || 'BLANK';
+    result.leadType[lt] = (result.leadType[lt]||0)+1;
+
+    // Counselling / admission
+    const isAdm = lead.seatConfirmed === true;
+    const cc = lead.counsellingCount;
+    const isCnsl = (typeof cc === 'number' && cc > 0);
+    if(isAdm) result.admissions++;
+    if(isCnsl) result.counselling++;
+
+    // Comments text
+    const comments = lead.comments || [];
+    const realComments = comments.filter(c => c.comment && String(c.comment).trim());
+    const allText = realComments.map(c => lower(c.comment)).join(' ') + ' ' + lower(lead.latestRemark);
+
+    // CNR
+    const isCNR = hasAny(allText, CNR_TIGHT);
+    if(isCNR) result.cnr++;
+
+    // Overdue
+    const sched = parseDt(lead.scheduledDateTime);
+    if(sched && sched < TODAY) result.overdue++;
+
+    // Interest classifier
+    let intBucket;
+    if(isAdm) intBucket = 'ADMISSION_CONVERTED';
+    else if(isCnsl) intBucket = 'INTERESTED';
+    else {
+      let niScore = NOT_INT.filter(k=>allText.includes(k)).length;
+      let iScore  = INT_KW.filter(k=>allText.includes(k)).length;
+      if(lt==='HOT') iScore += 3;
+      else if(lt==='PROSPECT') iScore += 1;
+      else if(lt==='COLD') niScore += 1;
+      else if(lt==='WRONG ENQUIRY') niScore += 5;
+      if(niScore > iScore && niScore >= 1) intBucket = 'NOT_INTERESTED';
+      else if(iScore > 0) intBucket = 'INTERESTED';
+      else if(!allText.trim() || allText.trim()==='.') intBucket = 'NO_RESPONSE';
+      else intBucket = 'UNCLASSIFIED';
+    }
+    result.interest[intBucket] = (result.interest[intBucket]||0)+1;
+
+    // Platform
+    const plat = String(lead.platform||'Unknown');
+    if(!result.platforms[plat]) result.platforms[plat] = {total:0,interested:0,admissions:0};
+    result.platforms[plat].total++;
+    if(isAdm) result.platforms[plat].admissions++;
+    if(intBucket==='INTERESTED' || intBucket==='ADMISSION_CONVERTED') result.platforms[plat].interested++;
+
+    // Course
+    const course = String(lead.courseInterested||'Unknown');
+    if(!result.courses[course]) result.courses[course] = {total:0,counselling:0,admissions:0};
+    result.courses[course].total++;
+    if(isCnsl) result.courses[course].counselling++;
+    if(isAdm){
+      result.courses[course].admissions++;
+      result.admCourses[course] = (result.admCourses[course]||0)+1;
+    }
+
+    // Telecaller
+    const caller = String(lead.telecaller||'None');
+    if(!result.callers[caller]) result.callers[caller] = {total:0,hot:0,prospect:0,cold:0,wrong:0,cnr:0,cnsl:0,adm:0,lazy:0,cnrOd:0};
+    const c = result.callers[caller];
+    c.total++;
+    if(lt==='HOT') c.hot++; else if(lt==='PROSPECT') c.prospect++; else if(lt==='COLD') c.cold++; else if(lt==='WRONG ENQUIRY') c.wrong++;
+    if(isAdm) c.adm++;
+    if(isCnsl) c.cnsl++;
+    if(isCNR) c.cnr++;
+
+    // Counsellor
+    const counsellor = String(lead.counsellor||'None');
+    if(!result.counsellors[counsellor]) result.counsellors[counsellor] = {total:0,counselling:0,admissions:0};
+    result.counsellors[counsellor].total++;
+    if(isCnsl) result.counsellors[counsellor].counselling++;
+    if(isAdm) result.counsellors[counsellor].admissions++;
+
+    // Areas — count counselling + admission
+    if(isAdm || isCnsl){
+      const area = String(lead.area||'Unknown').trim() || 'Unknown';
+      result.areas[area] = (result.areas[area]||0)+1;
+    }
+
+    // Lazy-park detection
+    if(realComments.length >= 1 && realComments.length <= 3){
+      const allCNR = realComments.every(cc => hasAny(lower(cc.comment), CNR_TIGHT));
+      if(allCNR && !isAdm && !isCnsl){
+        const lastDt = parseDt(realComments[realComments.length-1].dateTime);
+        if(lastDt && sched){
+          const deltaDays = Math.floor((sched - lastDt) / 86400000);
+          if(deltaDays >= 1 && deltaDays <= 3){
+            c.lazy++;
+            result.lazyLeads.push({
+              sr: lead.srNo, name: lead.studentName||'(unnamed)',
+              caller, attempts: realComments.length,
+              comment: String(realComments[realComments.length-1].comment).slice(0,80),
+              sched: lead.scheduledDateTime, platform: plat,
+              overdue: sched < TODAY
+            });
+          }
+        }
+      }
+    }
+
+    // CNR + overdue
+    if(realComments.length > 0){
+      const last = realComments[realComments.length-1];
+      if(hasAny(lower(last.comment), CNR_TIGHT) && !isAdm && !isCnsl && sched && sched < TODAY){
+        c.cnrOd++;
+      }
+    }
+  }
+
+  return result;
+}
+
+// ====== Rendering ======
+let activeCharts = {};
+function destroyCharts(){ Object.values(activeCharts).forEach(c=>c.destroy()); activeCharts={}; }
+
+function fmt(n){ return n==null ? '—' : n.toLocaleString('en-IN'); }
+function pct(num, den, d=1){ return den ? (num*100/den).toFixed(d)+'%' : '0%'; }
+
+function render(r){
+  destroyCharts();
+  const tot = r.total;
+
+  // KPIs
+  document.getElementById('kpiTotal').textContent = fmt(tot);
+  document.getElementById('kpiTotalSub').textContent = `Window: ${(r.dateRange.min||new Date()).toLocaleDateString('en-IN')} – ${(r.dateRange.max||new Date()).toLocaleDateString('en-IN')}`;
+  document.getElementById('kpiInterested').textContent = fmt((r.interest.INTERESTED||0)+(r.interest.ADMISSION_CONVERTED||0));
+  document.getElementById('kpiInterestedPct').textContent = pct((r.interest.INTERESTED||0)+(r.interest.ADMISSION_CONVERTED||0), tot);
+  document.getElementById('kpiCounselling').textContent = fmt(r.counselling);
+  document.getElementById('kpiCounsellingPct').textContent = pct(r.counselling, tot) + ' of total';
+  document.getElementById('kpiAdmissions').textContent = fmt(r.admissions);
+  document.getElementById('kpiAdmissionsPct').textContent = pct(r.admissions, tot, 2) + ' conv.';
+  document.getElementById('kpiOverdue').textContent = fmt(r.overdue);
+  document.getElementById('kpiOverduePct').textContent = pct(r.overdue, tot) + ' rotting';
+  document.getElementById('kpiCNR').textContent = fmt(r.cnr);
+  document.getElementById('kpiCNRPct').textContent = pct(r.cnr, tot) + ' unreached';
+
+  document.getElementById('dateRange').textContent = `Window: ${(r.dateRange.min||new Date()).toLocaleDateString('en-IN')} – ${(r.dateRange.max||new Date()).toLocaleDateString('en-IN')}`;
+  document.getElementById('todayDate').textContent = `As of ${new Date().toLocaleDateString('en-IN')}`;
+
+  // Hero insight banner
+  const noCounsellor = (r.counsellors['None']||{}).total || 0;
+  const banner = document.getElementById('insightBanner');
+  const insights = [];
+  if(noCounsellor > tot * 0.5){
+    insights.push({color:'saffron',tag:'🔍 Hidden Bottleneck', text:`<strong>${pct(noCounsellor,tot,0)} of leads (${fmt(noCounsellor)})</strong> have no counsellor assigned. That's your biggest conversion ceiling.`});
+  }
+  if(r.overdue > tot * 0.4){
+    insights.push({color:'crimson',tag:'⚠ Critical Backlog', text:`<strong>${pct(r.overdue,tot,0)} of CRM (${fmt(r.overdue)} leads)</strong> is sitting on past-due scheduled callbacks. Recovery campaign urgent.`});
+  }
+  if(r.admissions >= 50){
+    insights.push({color:'lime',tag:'✓ Strong Period', text:`<strong>${fmt(r.admissions)} admissions</strong> closed — counsellor engine is working. Goal: replicate top performer playbook.`});
+  }
+  banner.innerHTML = insights.slice(0,1).map(i => `
+    <div style="background:linear-gradient(135deg, rgba(${i.color==='crimson'?'239,68,68':i.color==='lime'?'163,230,53':'232,164,71'},0.08), transparent);border:1px solid rgba(${i.color==='crimson'?'239,68,68':i.color==='lime'?'163,230,53':'232,164,71'},0.3);border-left:4px solid var(--${i.color==='crimson'?'crimson':i.color==='lime'?'lime':'saffron'});padding:20px 28px;border-radius:4px;margin-bottom:48px">
+      <div style="font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--${i.color==='crimson'?'coral':i.color==='lime'?'lime':'saffron-bright'});font-weight:700;margin-bottom:8px">${i.tag}</div>
+      <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:400;color:var(--paper);line-height:1.4">${i.text}</div>
+    </div>`).join('');
+
+  // 1. Status chart
+  const ltOrder = ['PROSPECT','COLD','HOT','BLANK','WRONG ENQUIRY'];
+  const ltColors = [COL.saffron, COL.sky, COL.crimson, COL.muted, COL.violet];
+  const ltLabels = [], ltVals = [], ltColMatch = [];
+  ltOrder.forEach((k,i)=>{ if(r.leadType[k]){ ltLabels.push(k); ltVals.push(r.leadType[k]); ltColMatch.push(ltColors[i]); }});
+  activeCharts.status = new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{labels:ltLabels,datasets:[{data:ltVals,backgroundColor:ltColMatch,borderColor:COL.ink2,borderWidth:2,hoverOffset:8}]},
+    options:chartOpts({cutout:'62%',plugins:{legend:{position:'right',labels:{color:COL.paper,padding:14,boxWidth:12,font:{size:12}}},tooltip:{backgroundColor:COL.ink2,borderColor:COL.rule,borderWidth:1,padding:12,titleColor:COL.paper,bodyColor:COL.dim,callbacks:{label:c=>`${c.label}: ${c.parsed} (${(c.parsed*100/tot).toFixed(1)}%)`}}}})
+  });
+  document.getElementById('statusInsights').innerHTML = ltOrder.filter(k=>r.leadType[k]).map(k=>{
+    const v = r.leadType[k];
+    const colors = {HOT:'lime',COLD:'sky',PROSPECT:'saffron-bright',BLANK:'paper-muted','WRONG ENQUIRY':'coral'};
+    return `<div class="insight" style="border-left-color:var(--${colors[k]||'saffron'})"><div class="insight-val" style="color:var(--${colors[k]||'saffron-bright'})">${fmt(v)}</div><div class="insight-txt">${k} leads (${pct(v,tot,0)})</div></div>`;
+  }).join('');
+
+  // 2. Funnel
+  const intCount = (r.interest.INTERESTED||0)+(r.interest.ADMISSION_CONVERTED||0);
+  const hotCount = r.leadType.HOT || 0;
+  const counsellorAssigned = tot - ((r.counsellors['None']||{}).total || 0);
+  const funnelData = [
+    {label:'All Leads', val:tot, color:COL.paper, pct:100},
+    {label:'Interested', val:intCount, color:COL.lime, pct:intCount*100/tot},
+    {label:'Counsellor Assigned', val:counsellorAssigned, color:COL.gold, pct:counsellorAssigned*100/tot},
+    {label:'Counselling Done', val:r.counselling, color:COL.saffron, pct:r.counselling*100/tot},
+    {label:'Admission Done', val:r.admissions, color:COL.emerald, pct:r.admissions*100/tot}
+  ];
+  document.getElementById('funnelBars').innerHTML = funnelData.map(f=>`
+    <div class="funnel-row">
+      <div class="funnel-label">${f.label}</div>
+      <div class="funnel-bar" style="background:${f.color};width:${Math.max(f.pct,2)}%">${fmt(f.val)}</div>
+      <div class="funnel-pct">${f.pct.toFixed(1)}%</div>
+    </div>`).join('');
+  document.getElementById('funnelSub').textContent = `${fmt(tot)} → ${fmt(r.admissions)} = ${pct(r.admissions,tot,2)}`;
+
+  document.getElementById('funnelStats').innerHTML = `
+    <div><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-muted);font-weight:600;margin-bottom:8px">Interested → Counsellor</div><div style="font-family:'Fraunces',serif;font-size:36px;font-weight:300;color:var(--coral)">${pct(counsellorAssigned,intCount)}</div><div style="font-size:12px;color:var(--paper-dim);margin-top:4px">${fmt(intCount-counsellorAssigned)} interested leads never reached a counsellor</div></div>
+    <div><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-muted);font-weight:600;margin-bottom:8px">Counsellor → Counselling</div><div style="font-family:'Fraunces',serif;font-size:36px;font-weight:300;color:var(--lime)">${pct(r.counselling,counsellorAssigned)}</div><div style="font-size:12px;color:var(--paper-dim);margin-top:4px">Once assigned, counselling happens at this rate</div></div>
+    <div><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-muted);font-weight:600;margin-bottom:8px">Counselling → Admission</div><div style="font-family:'Fraunces',serif;font-size:36px;font-weight:300;color:var(--lime)">${pct(r.admissions,r.counselling)}</div><div style="font-size:12px;color:var(--paper-dim);margin-top:4px">Final close-rate</div></div>`;
+
+  // 3. Counsellor chart + table
+  const counsArr = Object.entries(r.counsellors).filter(([k,v])=>k!=='None' && (v.admissions>0 || v.counselling>=5)).sort((a,b)=>b[1].admissions - a[1].admissions);
+  const counsTop = counsArr.slice(0, 8);
+  activeCharts.cnslr = new Chart(document.getElementById('counsellorChart'),{
+    type:'bar',
+    data:{labels:counsTop.map(([k])=>k.replace(/@gmail\.com$/,'').slice(0,22)),datasets:[{data:counsTop.map(([,v])=>v.admissions),backgroundColor:counsTop.map((_,i)=>i<2?COL.gold:i<4?COL.lime:COL.saffron),borderRadius:2,borderSkipped:false}]},
+    options:chartOpts({indexAxis:'y',scales:{x:{ticks:{color:COL.muted,font:{family:"'JetBrains Mono', monospace"}},grid:{color:COL.rule}},y:{ticks:{color:COL.dim,font:{size:12}},grid:{display:false}}}})
+  });
+
+  document.getElementById('counsellorInsight').innerHTML = `
+    <p style="font-size:14px;color:var(--paper-dim);line-height:1.6;margin-top:14px">Of ${fmt(tot)} total leads, <strong style="color:var(--coral)">${fmt(noCounsellor)} (${pct(noCounsellor,tot,0)}) have no counsellor assigned</strong>. Only ${fmt(counsellorAssigned)} leads ever reach a counsellor — and from those, ${fmt(r.admissions)} convert.</p>
+    <div class="insights" style="grid-template-columns:1fr 1fr">
+      ${counsTop.slice(0,4).map(([k,v])=>`<div class="insight" style="border-left-color:var(--gold)"><div class="insight-val" style="color:var(--gold)">${pct(v.admissions,v.total,0)}</div><div class="insight-txt">${k.replace(/@gmail\.com$/,'').slice(0,30)} (${v.admissions}/${v.total})</div></div>`).join('')}
+    </div>`;
+
+  document.getElementById('counsellorTable').innerHTML = counsArr.map(([k,v])=>{
+    const rate = v.total ? (v.admissions*100/v.total) : 0;
+    const tag = rate>=30?'<span class="tag tag-gold">Top Closer</span>':rate>=10?'<span class="tag tag-good">Performer</span>':rate>0?'<span class="tag tag-warn">Steady</span>':'<span class="tag tag-hot">Low Conv</span>';
+    return `<tr><td class="name">${k.replace(/@gmail\.com$/,'')}</td><td class="num">${v.total}</td><td class="num hl-good">${v.counselling}</td><td class="num ${rate>=30?'hl-gold':rate>=10?'hl-good':''}">${v.admissions}</td><td class="num ${rate>=30?'hl-gold':rate>=10?'hl-good':''}">${rate.toFixed(1)}%</td></tr>`;
+  }).join('') + (noCounsellor>0 ? `<tr style="background:rgba(239,68,68,0.04)"><td class="name">⚠ None / Unassigned</td><td class="num hl-bad">${fmt(noCounsellor)}</td><td class="num">${(r.counsellors['None']||{}).counselling||0}</td><td class="num">${(r.counsellors['None']||{}).admissions||0}</td><td class="num hl-bad">${pct((r.counsellors['None']||{}).admissions||0, noCounsellor)}</td></tr>` : '');
+
+  // 4. Platform charts
+  const platArr = Object.entries(r.platforms).sort((a,b)=>b[1].total-a[1].total);
+  const platTop = platArr.slice(0,10);
+  const platColor = platTop.map(([k,v])=>{
+    const p = v.total ? v.interested*100/v.total : 0;
+    return p>=80?COL.gold:p>=60?COL.lime:p>=40?COL.saffron:COL.crimson;
+  });
+  activeCharts.plat = new Chart(document.getElementById('platformChart'),{
+    type:'bar',
+    data:{labels:platTop.map(([k])=>k),datasets:[{data:platTop.map(([,v])=>v.total),backgroundColor:platColor,borderRadius:2,borderSkipped:false}]},
+    options:chartOpts({scales:{x:{ticks:{color:COL.dim,maxRotation:50,minRotation:50,font:{size:10}},grid:{display:false}},y:{ticks:{color:COL.muted,font:{family:"'JetBrains Mono', monospace"}},grid:{color:COL.rule}}}})
+  });
+
+  const platByAdm = Object.entries(r.platforms).filter(([,v])=>v.admissions>0).sort((a,b)=>b[1].admissions-a[1].admissions).slice(0,10);
+  activeCharts.platAdm = new Chart(document.getElementById('admPlatformChart'),{
+    type:'bar',
+    data:{labels:platByAdm.map(([k])=>k),datasets:[{data:platByAdm.map(([,v])=>v.admissions),backgroundColor:platByAdm.map(([,v])=>v.admissions>=15?COL.gold:v.admissions>=7?COL.lime:COL.saffron),borderRadius:2,borderSkipped:false}]},
+    options:chartOpts({indexAxis:'y',scales:{x:{ticks:{color:COL.muted,font:{family:"'JetBrains Mono', monospace"}},grid:{color:COL.rule}},y:{ticks:{color:COL.dim,font:{size:11}},grid:{display:false}}}})
+  });
+
+  // Platform table
+  document.getElementById('platformTable').innerHTML = platArr.slice(0,12).map(([k,v])=>{
+    const intPct = v.total ? v.interested*100/v.total : 0;
+    const admPct = v.total ? v.admissions*100/v.total : 0;
+    let verdict = '';
+    if(admPct>=30) verdict='<span class="tag tag-gold">★★★ Goldmine</span>';
+    else if(admPct>=10) verdict='<span class="tag tag-gold">★★ Gold</span>';
+    else if(intPct>=80) verdict='<span class="tag tag-good">High Intent</span>';
+    else if(intPct>=60) verdict='<span class="tag tag-good">Workhorse</span>';
+    else if(intPct<40) verdict='<span class="tag tag-hot">Leak</span>';
+    else verdict='<span class="tag tag-warn">OK</span>';
+    return `<tr><td class="name">${k}</td><td class="num">${fmt(v.total)}</td><td class="num ${intPct>=70?'hl-good':intPct<40?'hl-bad':'hl-warn'}">${intPct.toFixed(0)}%</td><td class="num ${v.admissions>=5?'hl-gold':v.admissions>0?'hl-good':''}">${v.admissions}</td><td class="num ${admPct>=10?'hl-gold':admPct>0?'hl-good':admPct===0?'hl-bad':''}">${admPct.toFixed(1)}%</td></tr>`;
+  }).join('');
+
+  // 5. Course charts
+  const courseArr = Object.entries(r.courses).filter(([k])=>k && k!=='0' && k!=='Unknown' && k!=='None').sort((a,b)=>b[1].total-a[1].total).slice(0,12);
+  activeCharts.course = new Chart(document.getElementById('courseChart'),{
+    type:'bar',
+    data:{labels:courseArr.map(([k])=>k),datasets:[
+      {label:'Total Leads',data:courseArr.map(([,v])=>v.total),backgroundColor:COL.saffron+'aa',borderRadius:2,borderSkipped:false},
+      {label:'Counselling Done',data:courseArr.map(([,v])=>v.counselling),backgroundColor:COL.lime,borderRadius:2,borderSkipped:false}
+    ]},
+    options:chartOpts({plugins:{legend:{display:true,labels:{color:COL.paper,padding:14}},tooltip:{backgroundColor:COL.ink2,borderColor:COL.rule,borderWidth:1,padding:10,titleColor:COL.paper,bodyColor:COL.dim}},scales:{x:{ticks:{color:COL.dim,font:{size:10},maxRotation:45,minRotation:45},grid:{display:false}},y:{ticks:{color:COL.muted,font:{family:"'JetBrains Mono', monospace"}},grid:{color:COL.rule}}}})
+  });
+
+  const admCArr = Object.entries(r.admCourses).filter(([k])=>k && k!=='Unknown').sort((a,b)=>b[1]-a[1]).slice(0,10);
+  activeCharts.admCourse = new Chart(document.getElementById('admCourseChart'),{
+    type:'bar',
+    data:{labels:admCArr.map(([k])=>k),datasets:[{data:admCArr.map(([,v])=>v),backgroundColor:admCArr.map(([,v])=>v>=15?COL.gold:v>=5?COL.lime:COL.saffron),borderRadius:2,borderSkipped:false}]},
+    options:chartOpts({indexAxis:'y',scales:{x:{ticks:{color:COL.muted,font:{family:"'JetBrains Mono', monospace"}},grid:{color:COL.rule}},y:{ticks:{color:COL.dim,font:{size:11}},grid:{display:false}}}})
+  });
+
+  // 6. Caller table
+  const callerArr = Object.entries(r.callers).filter(([k])=>k!=='None').sort((a,b)=>b[1].total-a[1].total).slice(0,25);
+  document.getElementById('callerTable').innerHTML = callerArr.map(([k,v])=>{
+    const flags = [];
+    if(v.adm>=5) flags.push('<span class="tag tag-gold">Closer</span>');
+    else if(v.adm>=3) flags.push('<span class="tag tag-good">Converter</span>');
+    if(v.cnsl>=30) flags.push('<span class="tag tag-good">High-Volume</span>');
+    if(v.lazy>=3) flags.push('<span class="tag tag-hot">Lazy</span>');
+    else if(v.lazy>=1) flags.push('<span class="tag tag-warn">Park-risk</span>');
+    if(v.cnrOd>=10) flags.push('<span class="tag tag-warn">Backlog</span>');
+    if(k==='test') flags.push('<span class="tag tag-hot">Cleanup</span>');
+    if(v.hot>=40) flags.push('<span class="tag tag-cool">Spotter</span>');
+    if(v.cnr>=80) flags.push('<span class="tag tag-hot">CNR★</span>');
+    if(!flags.length) flags.push('<span class="tag tag-mute">—</span>');
+    const isGold = v.adm>=5;
+    const isBad = v.lazy>=3 || v.cnrOd>=10;
+    const style = isGold ? ' style="background:rgba(212,175,55,0.05)"' : isBad ? ' style="background:rgba(239,68,68,0.04)"' : '';
+    return `<tr${style}>
+      <td class="name">${k.replace(/@gmail\.com$/,'')}</td>
+      <td class="num">${v.total}</td><td class="num ${v.hot>=40?'hl-warn':''}">${v.hot}</td>
+      <td class="num">${v.prospect}</td><td class="num">${v.cold}</td>
+      <td class="num ${v.cnr>=80?'hl-bad':v.cnr>=50?'hl-warn':''}">${v.cnr}</td>
+      <td class="num ${v.cnsl>=15?'hl-good':''}">${v.cnsl}</td>
+      <td class="num ${v.adm>=5?'hl-gold':v.adm>=2?'hl-good':''}">${v.adm||'—'}</td>
+      <td class="num ${v.lazy>=2?'hl-bad':''}">${v.lazy||'—'}</td>
+      <td class="num ${v.cnrOd>=10?'hl-bad':v.cnrOd>0?'hl-warn':''}">${v.cnrOd||'—'}</td>
+      <td>${flags.join(' ')}</td></tr>`;
+  }).join('');
+
+  // 7. Area chart
+  const areaArr = Object.entries(r.areas).filter(([k])=>k && k!=='Unknown').sort((a,b)=>b[1]-a[1]).slice(0,12);
+  activeCharts.area = new Chart(document.getElementById('areaChart'),{
+    type:'bar',
+    data:{labels:areaArr.map(([k])=>k),datasets:[{data:areaArr.map(([,v])=>v),backgroundColor:areaArr.map(([,v],i)=>i===0?COL.lime:i<3?COL.saffronBright:COL.saffron),borderRadius:2,borderSkipped:false}]},
+    options:chartOpts({scales:{x:{ticks:{color:COL.dim,font:{size:11}},grid:{display:false}},y:{ticks:{color:COL.muted,font:{family:"'JetBrains Mono', monospace"}},grid:{color:COL.rule}}}})
+  });
+
+  // 8. Lazy parked
+  document.getElementById('lazyTable').innerHTML = r.lazyLeads.slice(0,30).map(x=>`
+    <tr>
+      <td class="mono">#${x.sr}</td>
+      <td class="name">${x.name}</td>
+      <td>${(x.caller||'').replace(/@gmail\.com$/,'')}</td>
+      <td class="num">${x.attempts}</td>
+      <td class="mono" style="font-size:11px">${x.sched||'—'}</td>
+      <td><span class="tag tag-cool">${x.platform}</span></td>
+      <td>${x.overdue ? '<span class="tag tag-hot">Overdue</span>' : '<span class="tag tag-warn">Pending</span>'}</td>
+    </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--paper-muted)">No lazy-parked leads found 🎉</td></tr>';
+
+  document.getElementById('footerTime').textContent = new Date().toLocaleString('en-IN');
+  document.getElementById('lastUpdated').textContent = `Loaded ${new Date().toLocaleTimeString('en-IN')}`;
+}
+
+// ====== Data loading ======
+let currentUrl = null;
+let currentData = null; // Raw leads, accessible globally for drill-down
+
+async function loadFromUrl(){
+  const url = document.getElementById('urlInput').value.trim();
+  if(!url){ showError('Please enter a URL'); return; }
+  await loadData(url, 'url');
+}
+
+function handleFileSelect(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { try { const data = JSON.parse(ev.target.result); processAndShow(data, file.name); } catch(err){ showError('Invalid JSON file: ' + err.message); } };
+  reader.readAsText(file);
+}
+
+// Drag-drop
+const upZone = document.getElementById('uploadZone');
+['dragover','dragenter'].forEach(e=>upZone.addEventListener(e,ev=>{ev.preventDefault();upZone.classList.add('dragover')}));
+['dragleave','drop'].forEach(e=>upZone.addEventListener(e,ev=>{ev.preventDefault();upZone.classList.remove('dragover')}));
+upZone.addEventListener('drop',ev=>{
+  ev.preventDefault();
+  const file = ev.dataTransfer.files[0];
+  if(file){ const inp = document.getElementById('fileInput'); inp.files = ev.dataTransfer.files; handleFileSelect({target:inp}); }
+});
+
+async function loadData(url, source='url'){
+  document.getElementById('setupScreen').style.display='none';
+  document.getElementById('loadingScreen').style.display='flex';
+  try{
+    const res = await fetch(url, {cache:'no-cache'});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    currentUrl = url;
+    localStorage.setItem('ngi_dashboard_url', url);
+    processAndShow(data, url);
+  } catch(err){
+    document.getElementById('loadingScreen').style.display='none';
+    document.getElementById('setupScreen').style.display='flex';
+    showError(`Failed to load: ${err.message}. Check URL or CORS settings.`);
+  }
+}
+
+function processAndShow(data, sourceLabel){
+  if(!Array.isArray(data)){ showError('JSON must be an array of lead objects'); return; }
+  currentData = data; // Store globally for drill-down
+  const result = analyze(data);
+  render(result);
+  populateDrawerCourseFilter(data);
+  document.getElementById('loadingScreen').style.display='none';
+  document.getElementById('setupScreen').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('dataSource').textContent = sourceLabel.length>50 ? '…'+sourceLabel.slice(-50) : sourceLabel;
+}
+
+function showError(msg){
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function changeSource(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('setupScreen').style.display='flex';
+  document.getElementById('errorMsg').classList.remove('show');
+}
+
+async function refreshData(){
+  if(!currentUrl){ alert('Re-load from a URL to enable refresh'); return; }
+  document.getElementById('refreshBtn').parentElement.classList.add('refreshing');
+  await loadData(currentUrl);
+  setTimeout(()=>document.getElementById('refreshBtn').parentElement.classList.remove('refreshing'), 500);
+}
+
+// ====== DRILL-DOWN DRAWER ======
+let drawerCurrentLeads = []; // Currently filtered set in drawer
+let drawerOriginalLeads = []; // Pre-filter (full filtered set)
+let drawerCurrentTitle = '';
+
+// Pre-defined filter functions for each drill-down type
+const FILTERS = {
+  all: { title: 'All Leads', match: () => true, cls: '' },
+  interested: {
+    title: 'Interested Leads',
+    match: l => {
+      if(l.seatConfirmed === true) return true;
+      if(typeof l.counsellingCount === 'number' && l.counsellingCount > 0) return true;
+      const lt = String(l.leadType||'').toUpperCase();
+      if(lt === 'HOT' || lt === 'PROSPECT') return true;
+      const text = ((l.comments||[]).map(c=>lower(c.comment)).join(' ')) + ' ' + lower(l.latestRemark);
+      const iScore = INT_KW.filter(k=>text.includes(k)).length;
+      const nScore = NOT_INT.filter(k=>text.includes(k)).length;
+      return iScore > nScore;
+    },
+    cls: 'cnsl'
+  },
+  counselling: {
+    title: 'Counselling Done',
+    match: l => typeof l.counsellingCount === 'number' && l.counsellingCount > 0,
+    cls: 'cnsl'
+  },
+  admissions: {
+    title: 'Admissions / Seat Confirmed',
+    match: l => l.seatConfirmed === true,
+    cls: 'adm'
+  },
+  overdue: {
+    title: 'Overdue Scheduled Leads',
+    match: l => { const t = new Date(); t.setHours(0,0,0,0); const s = parseDt(l.scheduledDateTime); return s && s < t; },
+    cls: 'overdue'
+  },
+  cnr: {
+    title: 'Call Not Received Leads',
+    match: l => {
+      const text = ((l.comments||[]).map(c=>lower(c.comment)).join(' ')) + ' ' + lower(l.latestRemark);
+      return hasAny(text, CNR_TIGHT);
+    },
+    cls: ''
+  }
+};
+
+function openDrawer(filterKey, customLabel){
+  if(!currentData){ alert('No data loaded yet'); return; }
+  const filter = FILTERS[filterKey];
+  if(!filter){ console.error('Unknown filter:', filterKey); return; }
+
+  drawerOriginalLeads = currentData.filter(filter.match);
+  drawerCurrentLeads = [...drawerOriginalLeads];
+  drawerCurrentTitle = filter.title;
+
+  document.getElementById('drawerTitle').textContent = customLabel || filter.title;
+  document.getElementById('drawerCount').textContent = `${drawerOriginalLeads.length} student${drawerOriginalLeads.length===1?'':'s'}`;
+  document.getElementById('drawerSearch').value = '';
+  document.getElementById('drawerCourseFilter').value = '';
+
+  renderDrawerList(drawerCurrentLeads, filter.cls);
+
+  document.getElementById('drawerBackdrop').classList.add('show');
+  document.getElementById('drawer').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function openDrawerCustom(title, leads, cls){
+  drawerOriginalLeads = leads;
+  drawerCurrentLeads = [...leads];
+  drawerCurrentTitle = title;
+  document.getElementById('drawerTitle').textContent = title;
+  document.getElementById('drawerCount').textContent = `${leads.length} student${leads.length===1?'':'s'}`;
+  document.getElementById('drawerSearch').value = '';
+  document.getElementById('drawerCourseFilter').value = '';
+  renderDrawerList(drawerCurrentLeads, cls || '');
+  document.getElementById('drawerBackdrop').classList.add('show');
+  document.getElementById('drawer').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDrawer(){
+  document.getElementById('drawerBackdrop').classList.remove('show');
+  document.getElementById('drawer').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function renderDrawerList(leads, defaultCls){
+  const body = document.getElementById('drawerBody');
+  if(leads.length === 0){
+    body.innerHTML = '<div class="no-results"><div class="ico">🔎</div><div>No matching leads</div></div>';
+    return;
+  }
+
+  // Sort: admissions first, then counselling, then by date
+  const sorted = [...leads].sort((a,b)=>{
+    if(a.seatConfirmed && !b.seatConfirmed) return -1;
+    if(!a.seatConfirmed && b.seatConfirmed) return 1;
+    const aC = (typeof a.counsellingCount==='number'?a.counsellingCount:0);
+    const bC = (typeof b.counsellingCount==='number'?b.counsellingCount:0);
+    if(aC !== bC) return bC - aC;
+    const aD = parseDt(a.dateTime); const bD = parseDt(b.dateTime);
+    if(aD && bD) return bD - aD;
+    return 0;
+  });
+
+  body.innerHTML = sorted.slice(0, 200).map(l => renderStudentCard(l, defaultCls)).join('') +
+    (sorted.length > 200 ? `<div style="text-align:center;padding:20px;color:var(--paper-muted);font-size:12px">Showing first 200 of ${sorted.length}. Use search/filter to narrow down, or export full list via CSV.</div>` : '');
+}
+
+function renderStudentCard(l, defaultCls){
+  // Determine card class
+  let cls = defaultCls;
+  if(l.seatConfirmed === true) cls = 'adm';
+  else if(typeof l.counsellingCount === 'number' && l.counsellingCount > 0) cls = 'cnsl';
+  else {
+    const lt = String(l.leadType||'').toUpperCase();
+    if(lt === 'HOT') cls = 'hot';
+    else if(lt === 'COLD') cls = 'cold';
+    else if(lt === 'PROSPECT') cls = 'prospect';
+  }
+
+  // Tags
+  const tags = [];
+  if(l.seatConfirmed === true) tags.push('<span class="student-tag tag-gold">✓ Admission</span>');
+  if(typeof l.counsellingCount === 'number' && l.counsellingCount > 0) tags.push(`<span class="student-tag tag-good">${l.counsellingCount}× Counselling</span>`);
+  const lt = String(l.leadType||'').toUpperCase();
+  if(lt === 'HOT') tags.push('<span class="student-tag tag-hot">HOT</span>');
+  else if(lt === 'PROSPECT') tags.push('<span class="student-tag tag-warn">Prospect</span>');
+  else if(lt === 'COLD') tags.push('<span class="student-tag tag-cool">Cold</span>');
+  else if(lt === 'WRONG ENQUIRY') tags.push('<span class="student-tag tag-mute">Wrong</span>');
+
+  const sched = parseDt(l.scheduledDateTime);
+  const today = new Date(); today.setHours(0,0,0,0);
+  if(sched && sched < today && !l.seatConfirmed) tags.push('<span class="student-tag tag-hot">Overdue</span>');
+
+  const phone = String(l.mobileNo||'').trim();
+  const phoneDisplay = phone ? `<a href="tel:${phone}" class="phone-link">${phone}</a>` : '<span style="color:var(--paper-muted)">—</span>';
+  const waLink = phone ? ` · <a href="https://wa.me/91${phone}" target="_blank" class="phone-link" style="color:var(--lime);border-bottom-color:var(--lime)">WA</a>` : '';
+
+  return `<div class="student-card ${cls}">
+    <div class="student-head">
+      <div class="student-name">${l.studentName || '(unnamed)'}</div>
+      <div class="student-sr">#${l.srNo}</div>
+    </div>
+    <div class="student-grid">
+      <div class="student-row" style="grid-column:1/-1"><span class="ico">📱</span><span class="val">${phoneDisplay}${waLink}</span></div>
+      <div class="student-row"><span class="ico">🎓</span><span class="val">${l.courseInterested || '—'}</span></div>
+      <div class="student-row"><span class="ico">📍</span><span class="val">${l.area || '—'}</span></div>
+      <div class="student-row"><span class="ico">📡</span><span class="val">${l.platform || '—'}</span></div>
+      <div class="student-row"><span class="ico">📅</span><span class="val">${l.dateTime || '—'}</span></div>
+      <div class="student-row"><span class="ico">👤</span><span class="val">${String(l.telecaller||'—').replace(/@gmail\.com$/,'').slice(0,22)}</span></div>
+      <div class="student-row"><span class="ico">🎯</span><span class="val">${String(l.counsellor||'—').replace(/@gmail\.com$/,'').slice(0,22)}</span></div>
+    </div>
+    ${l.latestRemark && l.latestRemark !== '.' ? `<div style="margin-top:10px;padding:8px 12px;background:rgba(0,0,0,0.25);border-radius:4px;font-size:12px;color:var(--paper-dim);font-style:italic">"${String(l.latestRemark).slice(0,180)}"</div>` : ''}
+    ${tags.length ? `<div class="student-meta">${tags.join('')}</div>` : ''}
+  </div>`;
+}
+
+function filterDrawer(){
+  const q = document.getElementById('drawerSearch').value.toLowerCase().trim();
+  const course = document.getElementById('drawerCourseFilter').value;
+
+  drawerCurrentLeads = drawerOriginalLeads.filter(l => {
+    if(course && String(l.courseInterested) !== course) return false;
+    if(q){
+      const hay = [l.studentName, l.mobileNo, l.area, l.platform, l.telecaller, l.counsellor, l.courseInterested].map(x => lower(x)).join(' ');
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('drawerCount').textContent = `${drawerCurrentLeads.length} of ${drawerOriginalLeads.length} student${drawerOriginalLeads.length===1?'':'s'}`;
+  renderDrawerList(drawerCurrentLeads, '');
+}
+
+function populateDrawerCourseFilter(data){
+  const courses = [...new Set(data.map(l => l.courseInterested).filter(c => c && c !== 'None' && c !== '0' && c !== 'Unknown'))].sort();
+  const sel = document.getElementById('drawerCourseFilter');
+  sel.innerHTML = '<option value="">All courses</option>' + courses.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+function exportDrawerCSV(){
+  const leads = drawerCurrentLeads;
+  if(!leads.length){ alert('Nothing to export'); return; }
+  const headers = ['Sr#','Student Name','Mobile','Course','Area','Platform','Telecaller','Counsellor','Date','Status','Counselling Count','Seat Confirmed','Latest Remark'];
+  const rows = leads.map(l => [
+    l.srNo, l.studentName, l.mobileNo, l.courseInterested, l.area, l.platform,
+    String(l.telecaller||'').replace(/@gmail\.com$/,''), String(l.counsellor||'').replace(/@gmail\.com$/,''),
+    l.dateTime, l.status, l.counsellingCount, l.seatConfirmed, l.latestRemark
+  ].map(v => `"${String(v==null?'':v).replace(/"/g,'""')}"`).join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${drawerCurrentTitle.replace(/[^a-z0-9]/gi,'_')}_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ESC key to close drawer
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeDrawer(); });
+
+// ====== Make tables clickable AFTER render ======
+// Hook into render() to add row click handlers
+const originalRender = render;
+render = function(r){
+  originalRender(r);
+  attachRowClickHandlers(r);
+  attachFunnelClickHandlers(r);
+};
+
+function attachRowClickHandlers(r){
+  // Counsellor table rows → show that counsellor's leads
+  document.querySelectorAll('#counsellorTable tr').forEach(tr => {
+    const nameCell = tr.querySelector('td.name');
+    if(!nameCell) return;
+    const name = nameCell.textContent.trim().replace(/^[★⚠🚨🆕]+\s*/, '').replace(/\s*\(.*\)$/, '');
+    tr.classList.add('clickable-row');
+    tr.onclick = () => {
+      const leads = currentData.filter(l => {
+        const c = String(l.counsellor||'').replace(/@gmail\.com$/,'');
+        return c === name || (name.toLowerCase().includes('unassigned') && (!l.counsellor || l.counsellor === 'None'));
+      });
+      openDrawerCustom(`Counsellor · ${name}`, leads, 'cnsl');
+    };
+  });
+
+  // Telecaller table rows → show that caller's leads
+  document.querySelectorAll('#callerTable tr').forEach(tr => {
+    const nameCell = tr.querySelector('td.name');
+    if(!nameCell) return;
+    const rawName = nameCell.textContent.trim().replace(/^[★⚠🚨🆕]+\s*/, '').replace(/\s*\(.*\)$/, '').trim();
+    tr.classList.add('clickable-row');
+    tr.onclick = () => {
+      const leads = currentData.filter(l => {
+        const c = String(l.telecaller||'').replace(/@gmail\.com$/,'');
+        return c.toLowerCase() === rawName.toLowerCase();
+      });
+      openDrawerCustom(`Telecaller · ${rawName}`, leads, '');
+    };
+  });
+
+  // Platform table rows → show platform leads
+  document.querySelectorAll('#platformTable tr').forEach(tr => {
+    const nameCell = tr.querySelector('td.name');
+    if(!nameCell) return;
+    const plat = nameCell.textContent.trim();
+    tr.classList.add('clickable-row');
+    tr.onclick = () => {
+      const leads = currentData.filter(l => String(l.platform||'') === plat);
+      openDrawerCustom(`Platform · ${plat}`, leads, '');
+    };
+  });
+
+  // Lazy parked table rows → show full details
+  document.querySelectorAll('#lazyTable tr').forEach(tr => {
+    const srCell = tr.querySelector('td.mono');
+    if(!srCell) return;
+    const sr = parseInt(srCell.textContent.replace('#','').trim());
+    tr.classList.add('clickable-row');
+    tr.onclick = () => {
+      const lead = currentData.find(l => l.srNo === sr);
+      if(lead) openDrawerCustom(`Lead #${sr} · ${lead.studentName}`, [lead], 'overdue');
+    };
+  });
+}
+
+function attachFunnelClickHandlers(r){
+  const rows = document.querySelectorAll('#funnelBars .funnel-row');
+  const filters = ['all', 'interested', null, 'counselling', 'admissions'];
+  rows.forEach((row, i) => {
+    if(filters[i] === null){
+      // Counsellor Assigned filter
+      row.classList.add('clickable');
+      row.onclick = () => {
+        const leads = currentData.filter(l => l.counsellor && l.counsellor !== 'None');
+        openDrawerCustom('Counsellor Assigned', leads, 'cnsl');
+      };
+    } else if(filters[i]){
+      row.classList.add('clickable');
+      row.onclick = () => openDrawer(filters[i]);
+    }
+  });
+}
+
+// ====== Auto-load on page open ======
+window.addEventListener('DOMContentLoaded', () => {
+  // Try URL parameter first: ?data=https://...
+  const params = new URLSearchParams(location.search);
+  const urlParam = params.get('data');
+  if(urlParam){ loadData(urlParam); return; }
+  // Fallback to localStorage
+  const saved = localStorage.getItem('ngi_dashboard_url');
+  if(saved){ document.getElementById('urlInput').value = saved; loadData(saved); return; }
+  // Else: show setup screen (already visible by default)
+});
+</script>
+</body>
+</html>
